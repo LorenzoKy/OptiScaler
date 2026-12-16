@@ -644,14 +644,16 @@ static std::string LowLatencyMethod(State& state, LowLatencyMode& mode)
         return "Game's XeLL";
     else if (mode == LowLatencyMode::AntiLag2)
         return "FSR Anti-Lag 2.0";
-    else if (mode == LowLatencyMode::LatencyFlex)
-        return "LatencyFlex";
+    else if (mode == LowLatencyMode::LatencyFlex1)
+        return "LatencyFleX 1";
     else if (mode == LowLatencyMode::AntiLagVk)
         return "Vulkan AntiLag";
     else if (mode == LowLatencyMode::Reflex)
         return "Reflex";
     else if (mode == LowLatencyMode::FpsLimiter)
         return "FPS Limiter";
+    else if (mode == LowLatencyMode::LatencyFlex2)
+        return "LatencyFleX 2";
 
     return "XeLL";
 }
