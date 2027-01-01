@@ -31,6 +31,7 @@
 #include <hooks/Amdxc64_Hooks.h>
 
 #include <misc/IdentifyGpu.h>
+#include <plugins/Patcher.h>
 #include <low_latency/input/input_uell.h>
 
 // #define LOG_LIB_OPERATIONS
@@ -129,6 +130,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
     if (Config::Instance()->EnableDlssInputs.value_or_default() && CheckDllNameW(&libName, &nvngxNamesW) &&
         (!Config::Instance()->HookOriginalNvngxOnly.value_or_default() || !pathInsideExePath))
     {
+        Patcher::Retry();
+
         LOG_INFO("nvngx call: {0}, returning this dll!", libNameA);
 
         // if (!dontCount)
@@ -199,6 +202,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
     // NvApi64.dll
     if (CheckDllNameW(&libName, &nvapiNamesW))
     {
+        Patcher::Retry();
+
         static std::atomic<bool> nvapiCallLogged { false };
         if (!nvapiCallLogged.load(std::memory_order_relaxed) &&
             !nvapiCallLogged.exchange(true, std::memory_order_relaxed))
@@ -219,6 +224,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
     // sl.interposer.dll
     if (CheckDllNameW(&libName, &slInterposerNamesW) && shouldHookSl)
     {
+        Patcher::Retry();
+
         auto streamlineModule = NtdllProxy::LoadLibraryExW_Ldr(lpLibFullPath, NULL, 0);
 
         const auto optiInterposer = State::Instance().optiSlInterposer.load(std::memory_order_acquire);
@@ -527,6 +534,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
     // Hooks
     if (CheckDllNameW(&libName, &dx11NamesW))
     {
+        Patcher::Retry();
+
         auto module = NtdllProxy::LoadLibraryExW_Ldr(libName.c_str(), NULL, 0);
 
         if (module != nullptr)
@@ -537,6 +546,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
 
     if (CheckDllNameW(&libName, &dx12NamesW))
     {
+        Patcher::Retry();
+
         auto module = NtdllProxy::LoadLibraryExW_Ldr(libName.c_str(), NULL, 0);
 
         if (module != nullptr)
@@ -560,6 +571,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
 
     if (CheckDllNameW(&libName, &vkNamesW))
     {
+        Patcher::Retry();
+
         auto module = NtdllProxy::LoadLibraryExW_Ldr(libName.c_str(), NULL, 0);
 
         if (module != nullptr)
@@ -574,6 +587,8 @@ HMODULE LibraryLoadHooks::LoadLibraryCheckW(std::wstring libName, LPCWSTR lpLibF
 
     if (!State::Instance().skipDxgiLoadChecks && CheckDllNameW(&libName, &dxgiNamesW))
     {
+        Patcher::Retry();
+
         auto module = NtdllProxy::LoadLibraryExW_Ldr(libName.c_str(), NULL, 0);
 
         if (module != nullptr)

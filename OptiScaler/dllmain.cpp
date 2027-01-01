@@ -8,6 +8,7 @@
 #include "DllNames.h"
 #include "BuildInfo.h"
 #include "misc/GameConfigs.h"
+#include "plugins/Patcher.h"
 #include "plugins/PluginApi.h"
 
 #include "proxies/Dxgi_Proxy.h"
@@ -64,7 +65,6 @@ static bool _staticLoad = false;
 
 typedef const char*(CDECL* PFN_wine_get_version)(void);
 typedef void (*PFN_InitializeASI)(void);
-typedef bool (*PFN_PatchResult)(void);
 
 static bool IsRunningOnWine()
 {
@@ -315,7 +315,6 @@ void LoadAsiPlugins()
                 _asiHandles.push_back(hMod);
 
                 auto init = (PFN_InitializeASI) KernelBaseProxy::GetProcAddress_()(hMod, "InitializeASI");
-                auto patchResult = (PFN_PatchResult) KernelBaseProxy::GetProcAddress_()(hMod, "PatchResult");
 
                 RegisterLoadedAsi(entry.path());
 
@@ -326,30 +325,7 @@ void LoadAsiPlugins()
                     hMod, (PFN_OptiPluginInit) KernelBaseProxy::GetProcAddress_()(hMod, OPTI_PLUGIN_INIT_NAME),
                     entry.path());
 
-                if (patchResult != nullptr)
-                {
-                    auto pr = patchResult();
-
-                    if (pr)
-                    {
-                        LOG_INFO("Game patching is successful");
-                        State::Instance().isOptiPatcherSucceed = true;
-
-                        LOG_INFO("Disabling spoofing");
-
-                        if (!Config::Instance()->DxgiSpoofing.has_value())
-                            Config::Instance()->DxgiSpoofing.set_volatile_value(false);
-
-                        if (!Config::Instance()->VulkanSpoofing.has_value() ||
-                            !Config::Instance()->VulkanSpoofing.value_for_config())
-                        {
-                            Config::Instance()->VulkanSpoofing.set_volatile_value(false);
-                        }
-
-                        if (!Config::Instance()->VulkanExtensionSpoofing.has_value())
-                            Config::Instance()->VulkanExtensionSpoofing.set_volatile_value(false);
-                    }
-                }
+                Patcher::OnLoaded(hMod, _staticLoad);
             }
             else
             {
@@ -382,9 +358,6 @@ void LoadAsiPlugins()
 
                             auto init = (PFN_InitializeASI) KernelBaseProxy::GetProcAddress_()(hMod, "InitializeASI");
 
-                            auto patchResult =
-                                (PFN_PatchResult) KernelBaseProxy::GetProcAddress_()(hMod, "PatchResult");
-
                             RegisterLoadedAsi(entry.path());
 
                             if (init != nullptr)
@@ -395,28 +368,7 @@ void LoadAsiPlugins()
                                 (PFN_OptiPluginInit) KernelBaseProxy::GetProcAddress_()(hMod, OPTI_PLUGIN_INIT_NAME),
                                 entry.path());
 
-                            if (patchResult != nullptr)
-                            {
-                                auto pr = patchResult();
-                                if (pr)
-                                {
-                                    LOG_INFO("Game patching is successful");
-                                    State::Instance().isOptiPatcherSucceed = true;
-                                    LOG_INFO("Disabling spoofing");
-
-                                    if (!Config::Instance()->DxgiSpoofing.has_value())
-                                        Config::Instance()->DxgiSpoofing.set_volatile_value(false);
-
-                                    if (!Config::Instance()->VulkanSpoofing.has_value() ||
-                                        !Config::Instance()->VulkanSpoofing.value_for_config())
-                                    {
-                                        Config::Instance()->VulkanSpoofing.set_volatile_value(false);
-                                    }
-
-                                    if (!Config::Instance()->VulkanExtensionSpoofing.has_value())
-                                        Config::Instance()->VulkanExtensionSpoofing.set_volatile_value(false);
-                                }
-                            }
+                            Patcher::OnLoaded(hMod, false);
                         }
                         else
                         {
@@ -2167,6 +2119,10 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
         {
             spdlog::info("");
             LoadAsiPlugins();
+
+            // Skipped before when nothing else needs it
+            if (Patcher::IsPending())
+                DxgiHooks::Hook();
         }
 
         if (!Config::Instance()->DxgiSpoofing.has_value() && !State::Instance().nvngxReplacement.has_value())
@@ -2288,6 +2244,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
 
         if (reshadeModule != nullptr)
             NtdllProxy::FreeLibrary_Ldr(reshadeModule);
+
+        Patcher::Shutdown();
 
         if (_asiHandles.size() > 0)
         {

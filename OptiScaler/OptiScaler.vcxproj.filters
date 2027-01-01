@@ -323,6 +323,9 @@
     <ClInclude Include="menu\menu_dx_base.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="plugins\Patcher.h">
+      <Filter>Plugins</Filter>
+    </ClInclude>
     <ClInclude Include="plugins\PluginApi.h">
       <Filter>Plugins</Filter>
     </ClInclude>
@@ -1537,6 +1540,9 @@
     </ClCompile>
     <ClCompile Include="include\imgui\imgui_draw.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="plugins\Patcher.cpp">
+      <Filter>Plugins</Filter>
     </ClCompile>
     <ClCompile Include="plugins\PluginApi.cpp">
       <Filter>Plugins</Filter>

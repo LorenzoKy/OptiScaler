@@ -1,0 +1,23 @@
+name: CI Test Build OptiScaler
+
+on:
+  push:
+    branches:
+      - ci/test-trypatch-optiscaler
+      - ci/test-pr1375-optiscaler
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - uses: microsoft/setup-msbuild@v3
+      - name: Build
+        run: msbuild /m /p:Configuration=Release . /verbosity:minimal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OptiScaler-test
+          path: x64/Release/a/OptiScaler.dll
+          if-no-files-found: error
